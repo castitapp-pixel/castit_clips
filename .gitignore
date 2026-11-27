@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+*.filter
+*_tmp.mp4

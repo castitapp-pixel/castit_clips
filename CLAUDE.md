@@ -15,6 +15,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 - Hooks stay as written in `calendar.json`. Randy reviews the calendar, so do not rewrite copy during a daily run.
 - No em dashes in captions. No bold stars.
 - TikTok is a personal account (full sound library, no clickable link until 1,000 followers): no "link in bio" in TikTok captions. Instagram captions include "link in bio".
+- Every video must end with the Cast It wordmark and castitprayer.com fully visible through the last frame (the generator does this; check it in the visual check).
 - Mark AI-generated on both platforms (`isAiGenerated: true`).
 
 ## Buffer

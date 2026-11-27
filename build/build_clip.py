@@ -91,9 +91,10 @@ def make_spec(row):
     if safety:
         sl = ["Call or text 988 (US)", "if it feels too heavy."]
         scenes_.append(dict(lines=sl, start=asx + 1.0, end=ae, size=42, gap=0.5, y=930, font="nu_s", color=GOLD))
-    scenes_.append(dict(lines=["Cast It"], start=asx + 0.6, end=ae, size=120, font="cav", color=GOLD, y=1090))
-
     D = int(math.ceil(ae + 0.15))
+    # Wordmark and URL stay fully visible through the very last frame (end is past D so no fade-out)
+    scenes_.append(dict(lines=["Cast It"], start=asx + 0.6, end=D + 1.0, size=120, font="cav", color=GOLD, y=1090))
+    scenes_.append(dict(lines=["castitprayer.com"], start=asx + 1.0, end=D + 1.0, size=50, font="nu_b", color=CREAM, y=1235))
     return dict(duration=D, bg=row["Scene"], overlay=OVERLAY[cat], scenes=scenes_)
 
 
@@ -105,7 +106,11 @@ def render(spec, out):
     D = spec["duration"]
     parts = ["[0:v]scale=1080:1920:flags=bicubic,drawbox=x=0:y=0:w=iw:h=ih:color=0x16253B@%s:t=fill,format=yuv420p[bg]" % spec["overlay"]]
     last, n = "bg", 0
+    wm = None
     for sc in spec["scenes"]:
+        if sc.get("font") == "cav":
+            wm = sc  # drawn as an image overlay: drawtext clips Caveat's italic overhang
+            continue
         font = os.path.join(FONTS, FONT[sc.get("font", "nu_b")])
         sz = sc["size"]
         gap = sc.get("gap", 1.0)
@@ -120,13 +125,29 @@ def render(spec, out):
                 f":shadowcolor=black@0.6:shadowx=0:shadowy=4:alpha='{fade(a, sc['end'])}'[t{n}]")
             last = f"t{n}"
             n += 1
-    parts[-1] = parts[-1].rsplit("[", 1)[0] + "[out]"
+    wm_png = out + ".wm.png"
+    if wm:
+        from PIL import Image, ImageDraw, ImageFont
+        f = ImageFont.truetype(os.path.join(FONTS, FONT["cav"]), wm["size"])
+        txt = wm["lines"][0]
+        l, t, r, b = f.getbbox(txt)
+        pad = 40
+        im = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.text((pad - l, pad - t + 4), txt, font=f, fill=(0, 0, 0, 150))
+        d.text((pad - l, pad - t), txt, font=f, fill=(0xE0, 0xB7, 0x66, 255))
+        im.save(wm_png)
+        a = wm["start"]
+        parts.append(f"[2:v]format=rgba,fade=t=in:st={a}:d=0.5:alpha=1[wm]")
+        parts.append(f"[{last}][wm]overlay=x=(W-w)/2:y={wm['y']}-h/2[out]")
+    else:
+        parts[-1] = parts[-1].rsplit("[", 1)[0] + "[out]"
     fs = out + ".filter"
     open(fs, "w").write(";\n".join(parts))
     tmp = out.replace(".mp4", "_tmp.mp4")
     pr = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-         "-i", "-", "-stream_loop", "-1", "-i", AUDIO, "-filter_complex_script", fs, "-map", "[out]", "-map", "1:a",
+         "-i", "-", "-stream_loop", "-1", "-i", AUDIO] + (["-loop", "1", "-framerate", "30", "-i", wm_png] if wm else []) + ["-filter_complex_script", fs, "-map", "[out]", "-map", "1:a",
          "-af", f"afade=t=out:st={D-1.5}:d=1.5", "-t", str(D), "-c:v", "libx264", "-crf", "19", "-preset", "veryfast",
          "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp],
         stdin=subprocess.PIPE)
@@ -137,6 +158,8 @@ def render(spec, out):
     assert pr.wait() == 0
     os.rename(tmp, out)
     os.remove(fs)
+    if wm:
+        os.remove(wm_png)
 
 
 def captions(row):
