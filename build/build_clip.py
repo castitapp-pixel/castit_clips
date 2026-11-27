@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""Build one Cast It clip from a calendar row.
+
+Usage: python3 build/build_clip.py <day-number> [--out clips]
+Reads calendar.json (repo root), writes:
+  clips/dayNN-<slug>.mp4
+  clips/dayNN.json         (the row plus caption text for Instagram and TikTok)
+"""
+import json, math, os, re, subprocess, sys, textwrap
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "build"))
+import numpy as np
+import scenes
+
+W, H, FPS = scenes.W, scenes.H, 30
+FONTS = os.path.join(ROOT, "assets", "fonts")
+AUDIO = os.path.join(ROOT, "assets", "audio", "worship_bed.wav")
+FONT = {
+    "fr_b": "fraunces-latin-700-normal.ttf",
+    "fr_i": "fraunces-latin-400-italic.ttf",
+    "nu_b": "nunito-latin-700-normal.ttf",
+    "nu_s": "nunito-latin-600-normal.ttf",
+    "cav": "caveat-latin-700-normal.ttf",
+}
+OVERLAY = {"Anxiety": 0.30, "Panic": 0.25, "Burnout": 0.58, "Depression": 0.10}
+CREAM, GOLD = "0xFCF6E6", "0xE0B766"
+HASHTAGS = {
+    "Anxiety": "#anxiety #anxietyrelief #bibleverse #christianmentalhealth #faith #castit",
+    "Panic": "#panicattack #anxiety #bibleverse #christianmentalhealth #faith #castit",
+    "Burnout": "#burnout #rest #bibleverse #christianmentalhealth #faith #castit",
+    "Depression": "#depression #mentalhealth #bibleverse #christianmentalhealth #faith #castit",
+}
+
+
+def wrap(text, width):
+    return textwrap.wrap(text, width=width, break_long_words=False)
+
+
+def words(s):
+    return len(s.split())
+
+
+def make_spec(row):
+    cat = row["Category"]
+    topic = row["Topic word"].upper() + "?"
+    t_size = min(116, int(940 / (0.82 * len(topic))))
+    scenes_ = []
+
+    scenes_.append(dict(lines=[topic], start=0.3, end=3.0, size=t_size, y=800, font="fr_b", color=CREAM))
+
+    # hook
+    hook = wrap(row["Hook"], 22)
+    gap = 0.9
+    hs = 3.2
+    he = hs + (len(hook) - 1) * gap + max(2.0, words(row["Hook"]) * 0.28)
+    scenes_.append(dict(lines=hook, start=hs, end=he, size=68, gap=gap, y=800, font="fr_b", color=CREAM))
+
+    # verse
+    verse = row["WEB verse"]
+    n = len(verse)
+    if n <= 90:
+        vsize, vw = 58, 28
+    elif n <= 160:
+        vsize, vw = 50, 32
+    else:
+        vsize, vw = 44, 36
+    vl = wrap(verse, vw)
+    vl[0] = "“" + vl[0]
+    vl[-1] = vl[-1] + "”"
+    vgap = 0.6
+    vs = he + 0.5
+    ve = vs + (len(vl) - 1) * vgap + max(2.5, words(verse) * 0.22)
+    scenes_.append(dict(lines=vl, start=vs, end=ve, size=vsize, gap=vgap, y=780, font="fr_i", color=CREAM))
+    scenes_.append(dict(lines=[row["Reference"] + " WEB"], start=vs + (len(vl) - 1) * vgap + 0.5, end=ve,
+                        size=40, font="nu_s", y=1120, color=GOLD))
+
+    # translation
+    tl = ["What it means:"] + wrap(row["Plain-language translation"], 26)
+    tgap = 0.9
+    ts = ve + 0.5
+    te = ts + (len(tl) - 1) * tgap + max(2.0, words(row["Plain-language translation"]) * 0.2)
+    scenes_.append(dict(lines=tl, start=ts, end=te, size=54, gap=tgap, y=800, font="nu_b", color=CREAM))
+
+    # ask, safety line, wordmark
+    al = wrap(row["Soft ask"], 24)
+    asx = te + 0.5
+    ae = asx + (len(al) - 1) * 0.6 + 2.8
+    safety = row.get("Safety line")
+    scenes_.append(dict(lines=al, start=asx, end=ae, size=58, gap=0.6, y=700 if safety else 800, font="nu_b", color=CREAM))
+    if safety:
+        sl = ["Call or text 988 (US)", "if it feels too heavy."]
+        scenes_.append(dict(lines=sl, start=asx + 1.0, end=ae, size=42, gap=0.5, y=930, font="nu_s", color=GOLD))
+    scenes_.append(dict(lines=["Cast It"], start=asx + 0.6, end=ae, size=120, font="cav", color=GOLD, y=1090))
+
+    D = int(math.ceil(ae + 0.15))
+    return dict(duration=D, bg=row["Scene"], overlay=OVERLAY[cat], scenes=scenes_)
+
+
+def fade(a, b, f=0.5):
+    return f"if(lt(t,{a}),0,if(lt(t,{a+f}),(t-{a})/{f},if(lt(t,{b-f}),1,if(lt(t,{b}),({b}-t)/{f},0))))"
+
+
+def render(spec, out):
+    D = spec["duration"]
+    parts = ["[0:v]scale=1080:1920:flags=bicubic,drawbox=x=0:y=0:w=iw:h=ih:color=0x16253B@%s:t=fill,format=yuv420p[bg]" % spec["overlay"]]
+    last, n = "bg", 0
+    for sc in spec["scenes"]:
+        font = os.path.join(FONTS, FONT[sc.get("font", "nu_b")])
+        sz = sc["size"]
+        gap = sc.get("gap", 1.0)
+        lh = int(sz * 1.35)
+        y0 = sc.get("y", 800) - len(sc["lines"]) * lh // 2
+        for i, l in enumerate(sc["lines"]):
+            a = sc["start"] + i * gap
+            l = l.replace("\\", "\\\\").replace(":", "\\:").replace("'", "’").replace("%", "\\%")
+            parts.append(
+                f"[{last}]drawtext=fontfile={font}:text='{l}':fontsize={sz}:fontcolor={sc.get('color','white')}"
+                f":x=(w-text_w)/2:y={y0+i*lh}+max(0\\,(1-min(1\\,(t-{a})/0.5))*24)"
+                f":shadowcolor=black@0.6:shadowx=0:shadowy=4:alpha='{fade(a, sc['end'])}'[t{n}]")
+            last = f"t{n}"
+            n += 1
+    parts[-1] = parts[-1].rsplit("[", 1)[0] + "[out]"
+    fs = out + ".filter"
+    open(fs, "w").write(";\n".join(parts))
+    tmp = out.replace(".mp4", "_tmp.mp4")
+    pr = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
+         "-i", "-", "-stream_loop", "-1", "-i", AUDIO, "-filter_complex_script", fs, "-map", "[out]", "-map", "1:a",
+         "-af", f"afade=t=out:st={D-1.5}:d=1.5", "-t", str(D), "-c:v", "libx264", "-crf", "19", "-preset", "veryfast",
+         "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp],
+        stdin=subprocess.PIPE)
+    fn = scenes.SC[spec["bg"]]
+    for k in range(int(D * FPS)):
+        pr.stdin.write((np.clip(fn(k / FPS, D), 0, 1) * 255).astype(np.uint8).tobytes())
+    pr.stdin.close()
+    assert pr.wait() == 0
+    os.rename(tmp, out)
+    os.remove(fs)
+
+
+def captions(row):
+    base = f"{row['Hook']}\n\n{row['Reference']} (WEB)\n\n{row['Plain-language translation']}\n\n{row['Soft ask']}"
+    if row.get("Safety line"):
+        base += f"\n\n{row['Safety line']}"
+    tags = HASHTAGS[row["Category"]]
+    return {
+        "instagram": base + "\n\nFree worry-to-peace tool: link in bio.\n\n" + tags,
+        "tiktok": base + "\n\n" + tags,
+    }
+
+
+def main():
+    day = int(sys.argv[1])
+    outdir = os.path.join(ROOT, "clips")
+    if "--out" in sys.argv:
+        outdir = sys.argv[sys.argv.index("--out") + 1]
+    os.makedirs(outdir, exist_ok=True)
+    rows = json.load(open(os.path.join(ROOT, "calendar.json")))
+    row = next(r for r in rows if r["Day"] == day)
+    slug = re.sub(r"[^a-z0-9]+", "-", row["Topic word"].lower()).strip("-")
+    base = f"day{day:02d}-{slug}"
+    out = os.path.join(outdir, base + ".mp4")
+    spec = make_spec(row)
+    render(spec, out)
+    meta = dict(row, file=base + ".mp4", duration=spec["duration"], caption=captions(row))
+    json.dump(meta, open(os.path.join(outdir, f"day{day:02d}.json"), "w"), indent=1)
+    print(out, spec["duration"])
+
+
+if __name__ == "__main__":
+    main()
