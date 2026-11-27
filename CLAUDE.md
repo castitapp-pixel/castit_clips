@@ -23,7 +23,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 - Free plan: 3 channels, 10 scheduled posts per channel. Schedule only one day ahead so the queue never fills.
 - Post time: 7:00 AM America/Detroit. Use `customScheduled` with a `dueAt` that has the right offset (-05:00 in winter, -04:00 after the March DST change). Never use `shareNow`.
 - Buffer needs a public video URL: `https://raw.githubusercontent.com/castitapp-pixel/castit_clips/main/clips/<file>.mp4`.
-- Instagram metadata: `{"instagram": {"type": "reel", "shouldShareToFeed": true, "isAiGenerated": true}}`. TikTok metadata: `{"tiktok": {"isAiGenerated": true, "title": <hook>}}`. `schedulingType: "automatic"` on both.
+- Instagram metadata: `{"instagram": {"type": "reel", "shouldShareToFeed": true, "isAiGenerated": true}}`. TikTok metadata: `{"tiktok": {"isAiGenerated": true, "title": <hook>}}`. `schedulingType: "notification"` on both (Randy asked for reminders so he can add a trending worship sound natively in each app before posting; the baked-in audio bed is only a fallback). Buffer pings his phone at post time and he publishes from the app.
 
 ## Daily run (evening, America/Detroit; builds TOMORROW's clip)
 1. Make sure this repo is attached with push access (`add_repo` castitapp-pixel/castit_clips, access push) and cloned to `/home/claude/castit_clips`.
@@ -31,7 +31,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 3. Buffer duplicate check: list posts for both channels scheduled or sent on the target date. If both already exist, stop.
 4. If `clips/dayNN-*.mp4` already exists in the repo, reuse it. Otherwise `python3 build/build_clip.py N`, then check it: ffprobe duration 20 to 35 seconds, extract frames at about 2, 8, 14, 20 and 26 seconds and look at them. Text must not be clipped, overlap, or be unreadable. If bad, fix `build/build_clip.py` and rebuild. Never post a bad clip.
 5. Commit the mp4 and json, push (`git -c push.negotiate=true push`), and confirm the raw URL returns HTTP 200.
-6. `create_post` for Instagram and TikTok with the captions from `clips/dayNN.json`, scheduled for 7:00 AM on the target date.
+6. `create_post` for Instagram and TikTok with the captions from `clips/dayNN.json`, `schedulingType: notification` (reminder, not auto-publish), scheduled for 7:00 AM on the target date.
 7. Best effort: set the day's Status to "Scheduled" in the calendar Sheet (artifact 3309ad98-fa54-43b6-b080-e94e3332ec1b) if Claude Docs tools are available.
 8. Final message: day number, topic, verse reference, scheduled time, any problems. If anything failed, say exactly what and do not retry blindly.
 
