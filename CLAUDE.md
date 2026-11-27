@@ -21,7 +21,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 ## Delivery (email, not Buffer)
 - Randy decided to stop using Buffer for posting. Each morning at 8:00 AM America/Detroit he gets an email (to castitapp@gmail.com, via the Gmail connector) with the day's video link and both captions. He saves the video, adds trending music natively in Instagram and TikTok, pastes the captions, turns on the AI label, and posts himself.
 - Videos are rendered SILENT (no audio track). Randy always adds music in the app.
-- Video must be a public URL: `https://raw.githubusercontent.com/castitapp-pixel/castit_clips/main/clips/<file>.mp4`. Email attachments are not feasible (base64 of a 3 MB file is too big to pass through a tool call), so the email carries the link.
+- Video must be a public URL: `https://raw.githubusercontent.com/castitapp-pixel/castit_clips/main/clips/<file>.mp4`. The email ALSO attaches the mp4 using the Gmail connector's file reference: attachment `content` = `sha256:<64 lowercase hex of the file>:<absolute path>` (get it with `sha256sum`), `filename` = the mp4 name, `mimeType` = `video/mp4`. Never type base64. The email still includes the link as a backup.
 - Do NOT schedule anything in Buffer anymore. (Buffer org 6b09fdc743223ca0e28ed25f, IG channel 6b09ff758541f09ecbc8cf29, TikTok channel 6b09ff5b8541f09ecbc8cd90 still exist but are unused.)
 
 ## Daily run (evening, America/Detroit; builds TOMORROW's clip, no posting)
@@ -35,7 +35,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 ## Morning email (8:00 AM America/Detroit, separate scheduled task)
 1. Clone or pull the repo. N = (today - 2026-12-01) days + 1 in America/Detroit. If N < 1 stop quietly. If N > 30 or no row, email Randy that the calendar is used up.
 2. Read `clips/dayNN.json`. If the mp4 is missing from the repo, build and push it first (Daily run steps 3 and 4). Confirm the raw URL returns HTTP 200.
-3. Gmail `send_message` to castitapp@gmail.com, plain text body (no markdown, no em dashes, no bold stars). Subject: `Cast It Day N: <Topic word>`. Body: the verse reference, the video link, "Save the video: open the link in Safari, tap Share, tap Save Video", then the Instagram caption, then the TikTok caption (each copy-ready, under a plain label), then a reminder: add trending music, turn on the AI-generated label, post.
+3. Gmail `send_message` to castitapp@gmail.com, plain text body (no markdown, no em dashes, no bold stars). Subject: `Cast It Day N: <Topic word>`. Attach the mp4 (see Delivery). Body: the verse reference, "Save the video: open the attachment in Mail, tap Share, tap Save Video", the backup video link, then the Instagram caption, then the TikTok caption (each copy-ready, under a plain label), then a reminder: add trending music, turn on the AI-generated label, post.
 4. Best effort: set the day's Status to "Scheduled" in the calendar Sheet. Final message: day, topic, sent or failed.
 
 Lessons from the first runs get appended below.
