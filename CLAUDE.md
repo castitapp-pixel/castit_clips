@@ -18,21 +18,25 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 - Every video must end with the Cast It wordmark and castitprayer.com fully visible through the last frame (the generator does this; check it in the visual check).
 - Mark AI-generated on both platforms (`isAiGenerated: true`).
 
-## Buffer
-- Organization: 6b09fdc743223ca0e28ed25f. Instagram channel: 6b09ff758541f09ecbc8cf29. TikTok channel: 6b09ff5b8541f09ecbc8cd90.
-- Free plan: 3 channels, 10 scheduled posts per channel. Schedule only one day ahead so the queue never fills.
-- Post time: 7:00 AM America/Detroit. Use `customScheduled` with a `dueAt` that has the right offset (-05:00 in winter, -04:00 after the March DST change). Never use `shareNow`.
-- Buffer needs a public video URL: `https://raw.githubusercontent.com/castitapp-pixel/castit_clips/main/clips/<file>.mp4`.
-- Instagram metadata: `{"instagram": {"type": "reel", "shouldShareToFeed": true, "isAiGenerated": true}}`. TikTok metadata: `{"tiktok": {"isAiGenerated": true, "title": <hook>}}`. `schedulingType: "notification"` on both (Randy asked for reminders so he can add a trending worship sound natively in each app before posting; videos are rendered SILENT (no audio track at all); Randy always adds music natively in the app). Buffer pings his phone at post time and he publishes from the app.
+## Delivery (email, not Buffer)
+- Randy decided to stop using Buffer for posting. Each morning at 8:00 AM America/Detroit he gets an email (to castitapp@gmail.com, via the Gmail connector) with the day's video link and both captions. He saves the video, adds trending music natively in Instagram and TikTok, pastes the captions, turns on the AI label, and posts himself.
+- Videos are rendered SILENT (no audio track). Randy always adds music in the app.
+- Video must be a public URL: `https://raw.githubusercontent.com/castitapp-pixel/castit_clips/main/clips/<file>.mp4`. Email attachments are not feasible (base64 of a 3 MB file is too big to pass through a tool call), so the email carries the link.
+- Do NOT schedule anything in Buffer anymore. (Buffer org 6b09fdc743223ca0e28ed25f, IG channel 6b09ff758541f09ecbc8cf29, TikTok channel 6b09ff5b8541f09ecbc8cd90 still exist but are unused.)
 
-## Daily run (evening, America/Detroit; builds TOMORROW's clip)
+## Daily run (evening, America/Detroit; builds TOMORROW's clip, no posting)
 1. Make sure this repo is attached with push access (`add_repo` castitapp-pixel/castit_clips, access push) and cloned to `/home/claude/castit_clips`.
 2. target = tomorrow's date in America/Detroit. N = (target - 2026-12-01) days + 1. If N < 1 stop quietly (calendar starts Dec 1). If N > 30 or no row, stop and say the calendar is used up and needs the next 30 days.
-3. Buffer duplicate check: list posts for both channels scheduled or sent on the target date. If both already exist, stop.
-4. If `clips/dayNN-*.mp4` already exists in the repo, reuse it. Otherwise `python3 build/build_clip.py N`, then check it: ffprobe duration 20 to 35 seconds, extract frames at about 2, 8, 14, 20 and 26 seconds and look at them. Text must not be clipped, overlap, or be unreadable. If bad, fix `build/build_clip.py` and rebuild. Never post a bad clip.
-5. Commit the mp4 and json, push (`git -c push.negotiate=true push`), and confirm the raw URL returns HTTP 200.
-6. `create_post` for Instagram and TikTok with the captions from `clips/dayNN.json`, `schedulingType: notification` (reminder, not auto-publish), scheduled for 7:00 AM on the target date.
-7. Best effort: set the day's Status to "Scheduled" in the calendar Sheet (artifact 3309ad98-fa54-43b6-b080-e94e3332ec1b) if Claude Docs tools are available.
-8. Final message: day number, topic, verse reference, scheduled time, any problems. If anything failed, say exactly what and do not retry blindly.
+3. If `clips/dayNN-*.mp4` already exists in the repo, reuse it. Otherwise `python3 build/build_clip.py N`, then check it: ffprobe duration 20 to 35 seconds and no audio stream, extract frames at about 2, 8, 14, 20 and 26 seconds and look at them. Text must not be clipped, overlap, or be unreadable, and the wordmark plus castitprayer.com must be fully visible on the last frame. If bad, fix `build/build_clip.py` and rebuild. Never ship a bad clip.
+4. Commit the mp4 and json, push (`git -c push.negotiate=true push`), and confirm the raw URL returns HTTP 200.
+5. Best effort: set the day's Status to "Video made" in the calendar Sheet (artifact 3309ad98-fa54-43b6-b080-e94e3332ec1b) if Claude Docs tools are available.
+6. Final message: day number, topic, verse reference, any problems. If anything failed, say exactly what and do not retry blindly.
 
-Lessons from the first run get appended below.
+## Morning email (8:00 AM America/Detroit, separate scheduled task)
+1. Clone or pull the repo. N = (today - 2026-12-01) days + 1 in America/Detroit. If N < 1 stop quietly. If N > 30 or no row, email Randy that the calendar is used up.
+2. Read `clips/dayNN.json`. If the mp4 is missing from the repo, build and push it first (Daily run steps 3 and 4). Confirm the raw URL returns HTTP 200.
+3. Gmail `send_message` to castitapp@gmail.com, plain text body (no markdown, no em dashes, no bold stars). Subject: `Cast It Day N: <Topic word>`. Body: the verse reference, the video link, "Save the video: open the link in Safari, tap Share, tap Save Video", then the Instagram caption, then the TikTok caption (each copy-ready, under a plain label), then a reminder: add trending music, turn on the AI-generated label, post.
+4. Best effort: set the day's Status to "Scheduled" in the calendar Sheet. Final message: day, topic, sent or failed.
+
+Lessons from the first runs get appended below.
+- Buffer notification reminders failed until the Buffer iPhone app was installed and notifications allowed; errored Buffer posts cannot be edited or deleted. This is why delivery moved to email.
