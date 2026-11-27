@@ -138,7 +138,7 @@ def render(spec, out):
         d.text((pad - l, pad - t), txt, font=f, fill=(0xE0, 0xB7, 0x66, 255))
         im.save(wm_png)
         a = wm["start"]
-        parts.append(f"[2:v]format=rgba,fade=t=in:st={a}:d=0.5:alpha=1[wm]")
+        parts.append(f"[1:v]format=rgba,fade=t=in:st={a}:d=0.5:alpha=1[wm]")
         parts.append(f"[{last}][wm]overlay=x=(W-w)/2:y={wm['y']}-h/2[out]")
     else:
         parts[-1] = parts[-1].rsplit("[", 1)[0] + "[out]"
@@ -147,9 +147,8 @@ def render(spec, out):
     tmp = out.replace(".mp4", "_tmp.mp4")
     pr = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-         "-i", "-", "-stream_loop", "-1", "-i", AUDIO] + (["-loop", "1", "-framerate", "30", "-i", wm_png] if wm else []) + ["-filter_complex_script", fs, "-map", "[out]", "-map", "1:a",
-         "-af", f"afade=t=out:st={D-1.5}:d=1.5", "-t", str(D), "-c:v", "libx264", "-crf", "19", "-preset", "veryfast",
-         "-pix_fmt", "yuv420p", "-r", "30", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", tmp],
+         "-i", "-"] + (["-loop", "1", "-framerate", "30", "-i", wm_png] if wm else []) + ["-filter_complex_script", fs, "-map", "[out]", "-an", "-t", str(D), "-c:v", "libx264", "-crf", "19", "-preset", "veryfast",
+         "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", tmp],
         stdin=subprocess.PIPE)
     fn = scenes.SC[spec["bg"]]
     for k in range(int(D * FPS)):

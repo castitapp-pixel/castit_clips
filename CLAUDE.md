@@ -6,7 +6,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 ## Layout
 - `calendar.json`: 30-day calendar (Dec 1 to Dec 30, 2026). Day 1 = 2026-12-01. Regenerate with `python3 build/gen_calendar.py`.
 - `build/build_clip.py N`: renders day N to `clips/dayNN-<slug>.mp4` plus `clips/dayNN.json` (row plus IG and TikTok captions).
-- `build/scenes.py`: procedural faith backgrounds (storm, lake, pasture, candle). `assets/`: brand fonts, worship-style audio bed, logo script.
+- `build/scenes.py`: procedural faith backgrounds (storm, lake, pasture, candle). `assets/`: brand fonts, (unused) worship-style audio bed, logo script.
 - Needs: python3, numpy, ffmpeg (with drawtext).
 
 ## Content rules (do not break)
@@ -23,7 +23,7 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 - Free plan: 3 channels, 10 scheduled posts per channel. Schedule only one day ahead so the queue never fills.
 - Post time: 7:00 AM America/Detroit. Use `customScheduled` with a `dueAt` that has the right offset (-05:00 in winter, -04:00 after the March DST change). Never use `shareNow`.
 - Buffer needs a public video URL: `https://raw.githubusercontent.com/castitapp-pixel/castit_clips/main/clips/<file>.mp4`.
-- Instagram metadata: `{"instagram": {"type": "reel", "shouldShareToFeed": true, "isAiGenerated": true}}`. TikTok metadata: `{"tiktok": {"isAiGenerated": true, "title": <hook>}}`. `schedulingType: "notification"` on both (Randy asked for reminders so he can add a trending worship sound natively in each app before posting; the baked-in audio bed is only a fallback). Buffer pings his phone at post time and he publishes from the app.
+- Instagram metadata: `{"instagram": {"type": "reel", "shouldShareToFeed": true, "isAiGenerated": true}}`. TikTok metadata: `{"tiktok": {"isAiGenerated": true, "title": <hook>}}`. `schedulingType: "notification"` on both (Randy asked for reminders so he can add a trending worship sound natively in each app before posting; videos are rendered SILENT (no audio track at all); Randy always adds music natively in the app). Buffer pings his phone at post time and he publishes from the app.
 
 ## Daily run (evening, America/Detroit; builds TOMORROW's clip)
 1. Make sure this repo is attached with push access (`add_repo` castitapp-pixel/castit_clips, access push) and cloned to `/home/claude/castit_clips`.
