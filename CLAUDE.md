@@ -8,10 +8,12 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 - `build/build_clip.py N`: renders day N to `clips/dayNN-<slug>.mp4` plus `clips/dayNN.json` (row plus IG and TikTok captions).
 - `build/scenes.py`: procedural faith backgrounds (storm, lake, pasture, candle). `assets/`: brand fonts, (unused) worship-style audio bed, logo script.
 - Needs: python3, numpy, ffmpeg (with drawtext).
+- Look: bright, fresh palettes, same illustrated style. `scenes.py` has 6 palettes per scene (storm, lake, pasture, candle); the palette is chosen by `((Day-1)//4) % 6` so the colors change every time a scene comes around. Keep scenes seamless (no hard horizontal edges, soft horizon and rays), keep the soft center scrim, text has a dark border and shadow for legibility. Do not go back to the dark navy overlay.
 
 ## Content rules (do not break)
 - Verse text is exact World English Bible wording from the verified bank, with "the LORD" instead of "Yahweh". Never write or edit a verse from memory.
 - Validate first, never "just stop feeling this." Panic and depression clips carry "Call or text 988 (US) if it feels too heavy." (already in the calendar).
+- The first on-screen line is a question headline stored in the calendar field `Topic word` (for example "Struggling with panic attacks?"). Randy asked for this style on 2026-11-29, so never go back to single topic words. Headlines wrap to 2 to 3 lines at size 92.
 - Hooks stay as written in `calendar.json`. Randy reviews the calendar, so do not rewrite copy during a daily run.
 - No em dashes in captions. No bold stars.
 - TikTok is a personal account (full sound library, no clickable link until 1,000 followers): no "link in bio" in TikTok captions. Instagram captions include "link in bio".
@@ -35,7 +37,8 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 ## Morning email (8:00 AM America/Detroit, separate scheduled task)
 1. Clone or pull the repo. N = (today - 2026-12-01) days + 1 in America/Detroit. If N < 1 stop quietly. If N > 30 or no row, email Randy that the calendar is used up.
 2. Read `clips/dayNN.json`. If the mp4 is missing from the repo, build and push it first (Daily run steps 3 and 4). Confirm the raw URL returns HTTP 200.
-3. Gmail `send_message` to castitapp@gmail.com, plain text body (no markdown, no em dashes, no bold stars). Subject: `Cast It Day N: <Topic word>`. Attach the mp4 (see Delivery). Body: the verse reference, "Save the video: open the attachment in Mail, tap Share, tap Save Video", the backup video link, then the Instagram caption, then the TikTok caption (each copy-ready, under a plain label), then a reminder: add trending music, turn on the AI-generated label, post.
+3. Gmail `send_message` to castitapp@gmail.com, plain text body (no markdown, no em dashes, no bold stars). Subject: `Cast It Day N: <Topic word>`. Attach the mp4 (see Delivery). Body: the verse reference, "Save the video: open the attachment in Mail, tap Share, tap Save Video", the backup video link, then the Instagram caption, then the TikTok caption (each copy-ready, under a plain label), then a SOUND IDEAS section, then a reminder: add trending music, turn on the AI-generated label, post.
+   SOUND IDEAS: use WebSearch to find uplifting Christian or worship songs that are trending right now on TikTok or Instagram Reels (search for this week's trending worship songs, then check the artist or song exists). Pick 2 that fit the day's mood (calm and steady for panic or anxiety, gentle for depression, restful for burnout). Give song title and artist only, never lyrics. Say once that Randy must confirm the sound is in the app's library, since availability changes. If the search finds nothing current, say so and suggest well-known worship artists instead (for example Brandon Lake, Forrest Frank, Chris Tomlin).
 4. Best effort: set the day's Status to "Scheduled" in the calendar Sheet. Final message: day, topic, sent or failed.
 
 Lessons from the first runs get appended below.

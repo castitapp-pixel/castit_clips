@@ -38,10 +38,11 @@ R = [
 (30,"Weary","You don't have to finish the year strong.","Galatians 6:9","Burnout","pasture","Let's not be weary in doing good, for we will reap in due season if we don't give up.","Weariness is real. The verse says don't give up, not don't get tired. Take the next small step.","Follow for the new year's verses.",None),
 ]
 import datetime
+HEAD = {1:"Anxious and can't switch it off?",2:"Struggling with panic attacks?",3:"Burned out and running on empty?",4:"Struggling with depression?",5:"Feeling overwhelmed by everything?",6:"Struggling with fear right now?",7:"Exhausted all the time?",8:"Feeling heavy and weighed down?",9:"Struggling with anxiety?",10:"Is your chest tight with panic?",11:"Burned out from saying yes?",12:"Feeling hopeless?",13:"Can't stop worrying?",14:"Struggling with fear and doubt?",15:"Feeling completely drained?",16:"Waking up discouraged?",17:"Worrying all the time?",18:"Does your body panic for no reason?",19:"Feel guilty for resting?",20:"Feeling sad and not sure why?",21:"Overthinking at 3 a.m.?",22:"Dealing with panic attacks again?",23:"Stretched thin this holiday season?",24:"Lonely this holiday season?",25:"Anxious on Christmas morning?",26:"Walking through a scary season?",27:"Worn out and need rest?",28:"Feeling low lately?",29:"Worried about the new year?",30:"Weary at the end of this year?"}
 start = datetime.date(2026, 12, 1)
 rows = []
 for d, topic, hook, ref, cat, scene, verse, trans, ask, safety in R:
-    rows.append({"Day": d, "Date": str(start + datetime.timedelta(days=d - 1)), "Topic word": topic, "Hook": hook,
+    rows.append({"Day": d, "Date": str(start + datetime.timedelta(days=d - 1)), "Topic word": HEAD[d], "Hook": hook,
                  "Reference": ref, "Category": cat, "Scene": scene, "WEB verse": verse,
                  "Plain-language translation": trans, "Soft ask": ask, "Safety line": safety})
 out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calendar.json")

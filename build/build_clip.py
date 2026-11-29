@@ -23,8 +23,8 @@ FONT = {
     "nu_s": "nunito-latin-600-normal.ttf",
     "cav": "caveat-latin-700-normal.ttf",
 }
-OVERLAY = {"Anxiety": 0.30, "Panic": 0.25, "Burnout": 0.58, "Depression": 0.10}
-CREAM, GOLD = "0xFCF6E6", "0xE0B766"
+OVERLAY = {"Anxiety": 0.06, "Panic": 0.06, "Burnout": 0.06, "Depression": 0.06}
+CREAM, GOLD = "0xFCF6E6", "0xF0C878"
 HASHTAGS = {
     "Anxiety": "#anxiety #anxietyrelief #bibleverse #christianmentalhealth #faith #castit",
     "Panic": "#panicattack #anxiety #bibleverse #christianmentalhealth #faith #castit",
@@ -43,11 +43,11 @@ def words(s):
 
 def make_spec(row):
     cat = row["Category"]
-    topic = row["Topic word"].upper() + "?"
-    t_size = min(116, int(940 / (0.82 * len(topic))))
+    topic = wrap(row["Topic word"], 18)
     scenes_ = []
 
-    scenes_.append(dict(lines=[topic], start=0.3, end=3.0, size=t_size, y=800, font="fr_b", color=CREAM))
+    # headline: a question the viewer recognizes themselves in, wrapped, all lines appear together
+    scenes_.append(dict(lines=topic, start=0.3, end=3.2, size=92, gap=0.15, y=800, font="fr_b", color=CREAM))
 
     # hook
     hook = wrap(row["Hook"], 22)
@@ -95,7 +95,7 @@ def make_spec(row):
     # Wordmark and URL stay fully visible through the very last frame (end is past D so no fade-out)
     scenes_.append(dict(lines=["Cast It"], start=asx + 0.6, end=D + 1.0, size=120, font="cav", color=GOLD, y=1090))
     scenes_.append(dict(lines=["castitprayer.com"], start=asx + 1.0, end=D + 1.0, size=50, font="nu_b", color=CREAM, y=1235))
-    return dict(duration=D, bg=row["Scene"], overlay=OVERLAY[cat], scenes=scenes_)
+    return dict(duration=D, bg=row["Scene"], overlay=OVERLAY[cat], variant=((row["Day"] - 1) // 4) % 6, scenes=scenes_)
 
 
 def fade(a, b, f=0.5):
@@ -122,7 +122,7 @@ def render(spec, out):
             parts.append(
                 f"[{last}]drawtext=fontfile={font}:text='{l}':fontsize={sz}:fontcolor={sc.get('color','white')}"
                 f":x=(w-text_w)/2:y={y0+i*lh}+max(0\\,(1-min(1\\,(t-{a})/0.5))*24)"
-                f":shadowcolor=black@0.6:shadowx=0:shadowy=4:alpha='{fade(a, sc['end'])}'[t{n}]")
+                f":borderw=2:bordercolor=0x0A1020@0.5:shadowcolor=0x0A1020@0.8:shadowx=0:shadowy=5:alpha='{fade(a, sc['end'])}'[t{n}]")
             last = f"t{n}"
             n += 1
     wm_png = out + ".wm.png"
@@ -133,8 +133,12 @@ def render(spec, out):
         l, t, r, b = f.getbbox(txt)
         pad = 40
         im = Image.new("RGBA", (r - l + 2 * pad, b - t + 2 * pad), (0, 0, 0, 0))
+        from PIL import ImageFilter
+        glow = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        ImageDraw.Draw(glow).text((pad - l, pad - t + 4), txt, font=f, fill=(10, 16, 32, 235))
+        im = Image.alpha_composite(im, glow.filter(ImageFilter.GaussianBlur(9)))
         d = ImageDraw.Draw(im)
-        d.text((pad - l, pad - t + 4), txt, font=f, fill=(0, 0, 0, 150))
+        d.text((pad - l, pad - t + 4), txt, font=f, fill=(10, 16, 32, 200))
         d.text((pad - l, pad - t), txt, font=f, fill=(0xE0, 0xB7, 0x66, 255))
         im.save(wm_png)
         a = wm["start"]
@@ -151,8 +155,9 @@ def render(spec, out):
          "-pix_fmt", "yuv420p", "-r", "30", "-movflags", "+faststart", tmp],
         stdin=subprocess.PIPE)
     fn = scenes.SC[spec["bg"]]
+    scenes.VAR = spec.get("variant", 0)
     for k in range(int(D * FPS)):
-        pr.stdin.write((np.clip(fn(k / FPS, D), 0, 1) * 255).astype(np.uint8).tobytes())
+        pr.stdin.write((np.clip(fn(k / FPS, D) * scenes.SCRIM, 0, 1) * 255).astype(np.uint8).tobytes())
     pr.stdin.close()
     assert pr.wait() == 0
     os.rename(tmp, out)
