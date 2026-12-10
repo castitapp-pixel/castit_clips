@@ -85,13 +85,14 @@ def make_spec(row):
     # ask, safety line, wordmark
     al = wrap(row["Soft ask"], 24)
     asx = te + 0.5
-    ae = asx + (len(al) - 1) * 0.6 + 2.8
     safety = row.get("Safety line")
+    # safety clips run longer so the 988 line has time to be read
+    ae = asx + (len(al) - 1) * 0.6 + (4.5 if safety else 2.8)
+    D = int(math.ceil(ae + 0.15))
     scenes_.append(dict(lines=al, start=asx, end=ae, size=58, gap=0.6, y=700 if safety else 800, font="nu_b", color=CREAM))
     if safety:
         sl = ["Call or text 988 (US)", "if it feels too heavy."]
-        scenes_.append(dict(lines=sl, start=asx + 1.0, end=ae, size=42, gap=0.5, y=930, font="nu_s", color=GOLD))
-    D = int(math.ceil(ae + 0.15))
+        scenes_.append(dict(lines=sl, start=asx + 0.6, end=D + 1.0, size=42, gap=0.3, y=930, font="nu_s", color=GOLD))
     # Wordmark and URL stay fully visible through the very last frame (end is past D so no fade-out)
     scenes_.append(dict(lines=["Cast It"], start=asx + 0.6, end=D + 1.0, size=120, font="cav", color=GOLD, y=1090))
     scenes_.append(dict(lines=["castitprayer.com"], start=asx + 1.0, end=D + 1.0, size=50, font="nu_b", color=CREAM, y=1235))

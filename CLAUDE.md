@@ -43,3 +43,4 @@ This repo is public on purpose: Buffer fetches each video from its raw GitHub li
 
 Lessons from the first runs get appended below.
 - Buffer notification reminders failed until the Buffer iPhone app was installed and notifications allowed; errored Buffer posts cannot be edited or deleted. This is why delivery moved to email.
+- 988 safety line was only fully visible for about 0.3s before fading out. Fixed 2026-12-09: it now appears with the soft ask and stays through the last frame. Check it on the last frame of Panic and Depression clips.
